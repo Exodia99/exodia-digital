@@ -533,3 +533,6 @@ footer{position:relative}
 .ind-glow{position:absolute;left:50%;top:52%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffe7a0 0,#fff0c2 55%,transparent 70%);box-shadow:0 0 0 10px rgba(245,184,0,.12)}
 .ind-owl{position:relative}
 @media(max-width:900px){.ind-head{align-items:stretch;margin-bottom:24px}.ind-mascot{width:240px;align-self:center;margin:18px auto 0}.ind-sec .sub{margin-bottom:0}}
+/* Recent Work: privacy note */
+.wk-head .sub{margin-bottom:0}
+.wk-note{margin:8px 0 0;font-size:13.5px;font-style:italic;color:#6b7280}

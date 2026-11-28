@@ -47,10 +47,10 @@ FAQ
 - How do I get a price? Send a request; EXODIA DIGITAL replies with a scope, timeline and fixed price for approval.
 
 RECENT WORK (shown on the website)
-- Moinot Insurance Group: independent insurance agency site with quote shortcuts, services, client reviews and support.
-- Budrisk: cannabis insurance site with coverage shortcuts, industries served and online billing.
-- Coastline Risk: commercial insurance site for construction, real estate, transportation and hospitality.
-- Boynton Insurance Group: insurance group site with a 100-year story, specialty programs and a simple 3-step quote flow.
+- Valera Insurance Group: independent insurance agency site with quote shortcuts, services, client reviews and support.
+- Verdant Shield Insurance: cannabis insurance site with coverage shortcuts, industries served and online billing.
+- Tidemark Risk Partners: commercial insurance site for construction, real estate, transportation and hospitality.
+- Ashbury Insurance Group: insurance group site with a 100-year story, specialty programs and a simple 3-step quote flow.
 - Eco-Control Pest Control Services: pest management site for homes, businesses and industrial facilities.
 
 CONTACT
