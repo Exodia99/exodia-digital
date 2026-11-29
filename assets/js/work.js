@@ -114,3 +114,22 @@
     card.addEventListener("click", function () { open(card); });
   });
 })();
+
+// Demo websites: industry buttons. "All" shows the moving rows; an industry shows just its demos, standing still.
+(function () {
+  "use strict";
+  var box = document.getElementById("samples");
+  if (!box) return;
+  var rows = box.querySelector(".wk-mrows");
+  var btns = Array.prototype.slice.call(box.querySelectorAll(".wk-filter button"));
+  var cards = Array.prototype.slice.call(box.querySelectorAll(".wk-mtrack:not([aria-hidden]) .wk-m"));
+  if (!rows || !btns.length) return;
+  btns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var f = b.getAttribute("data-f");
+      btns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      rows.classList.toggle("is-static", f !== "all");
+      cards.forEach(function (c) { c.hidden = f !== "all" && c.getAttribute("data-cat") !== f; });
+    });
+  });
+})();
