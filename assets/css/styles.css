@@ -674,3 +674,5 @@ footer{position:relative}
 .cr-row{grid-template-columns:40px minmax(0,1fr);gap:12px;padding:14px 16px}.cr-found{grid-column:2;padding:8px 0 0;border-left:0;border-top:1px dashed rgba(255,255,255,.12)}
 .cr-grp summary{padding:14px 16px}.cr-foot{flex-direction:column;align-items:flex-start}.cr-cta{flex-direction:column;align-items:stretch;padding:24px 20px}.cr-act{width:auto}}
 @media(prefers-reduced-motion:reduce){.cr-grp summary .cr-chev{transition:none}}
+/* Recent Work: concept badge on regular cards */
+.wk-grid .wk-badge{display:inline-block}
