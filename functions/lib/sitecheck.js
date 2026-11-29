@@ -4,7 +4,7 @@
 const UA = "ExodiaWebsiteCheck/1.0 (+https://exodiadigitals.com)";
 const PAGE_TIMEOUT_MS = 9000;
 const SIDE_TIMEOUT_MS = 4000;
-const MAX_HTML_BYTES = 1536 * 1024;
+const MAX_HTML_BYTES = 4 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
 const BLOCKED_SUFFIXES = [".local", ".localhost", ".internal", ".lan", ".home", ".corp", ".intranet", ".test", ".invalid", ".example", ".onion", ".arpa"];
 
@@ -60,28 +60,45 @@ async function timedFetch(url, ms, extra = {}) {
   }
 }
 
-async function readLimited(res, limit) {
-  if (!res.body) return { text: "", size: 0 };
+// Read at most `limit` bytes within `ms` milliseconds. A bigger or slower page is not an error:
+// we keep what arrived and mark it `cut`, so large page-builder sites can still be checked.
+async function readLimited(res, limit, ms) {
+  if (!res.body) return { text: "", size: 0, cut: false };
   const reader = res.body.getReader();
   const chunks = [];
   let size = 0;
+  let cut = false;
+  const deadline = Date.now() + ms;
   for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > limit) {
-      await reader.cancel().catch(() => {});
-      throw new CheckError("too-large");
+    const left = deadline - Date.now();
+    let timer;
+    const step = await Promise.race([
+      reader.read(),
+      new Promise((r) => (timer = setTimeout(() => r(null), Math.max(left, 0)))),
+    ]).finally(() => clearTimeout(timer));
+    if (step === null) {
+      cut = true;
+      break;
     }
+    if (step.done) break;
+    let value = step.value;
+    if (size + value.length > limit) {
+      value = value.subarray(0, limit - size);
+      cut = true;
+    }
+    size += value.length;
     chunks.push(value);
+    if (cut) break;
   }
+  if (cut) await reader.cancel().catch(() => {});
+  if (!size && cut) throw new CheckError("unreachable");
   const all = new Uint8Array(size);
   let off = 0;
   for (const c of chunks) {
     all.set(c, off);
     off += c.length;
   }
-  return { text: new TextDecoder("utf-8", { fatal: false }).decode(all), size };
+  return { text: new TextDecoder("utf-8", { fatal: false }).decode(all), size, cut };
 }
 
 // Follow redirects by hand so every hop is checked again.
@@ -114,12 +131,12 @@ async function fetchPage(start) {
     }
     let body;
     try {
-      body = await readLimited(res, MAX_HTML_BYTES);
+      body = await readLimited(res, MAX_HTML_BYTES, Math.max(PAGE_TIMEOUT_MS - (Date.now() - t0), 1500));
     } catch (e) {
       if (e instanceof CheckError) throw e;
       throw new CheckError("unreachable");
     }
-    return { url, res, html: body.text, size: body.size, ttfb, total: Date.now() - t0, hops };
+    return { url, res, html: body.text, size: body.size, cut: body.cut, ttfb, total: Date.now() - t0, hops };
   }
   throw new CheckError("too-many-redirects");
 }
@@ -128,7 +145,7 @@ async function probe(url) {
   try {
     const res = await timedFetch(url, SIDE_TIMEOUT_MS);
     const out = { status: res.status, location: res.headers.get("Location") || "", type: res.headers.get("Content-Type") || "" };
-    out.text = res.status === 200 ? (await readLimited(res, 256 * 1024).catch(() => ({ text: "" }))).text : "";
+    out.text = res.status === 200 ? (await readLimited(res, 256 * 1024, SIDE_TIMEOUT_MS).catch(() => ({ text: "" }))).text : "";
     if (res.status !== 200) await res.body?.cancel().catch(() => {});
     return out;
   } catch {
@@ -207,7 +224,7 @@ function kb(n) {
 }
 
 function secs(ms) {
-  return `${(ms / 1000).toFixed(1)} s`;
+  return ms < 100 ? "under 0.1 s" : `${(ms / 1000).toFixed(1)} s`;
 }
 
 export async function analyze(input) {
@@ -226,7 +243,7 @@ export async function analyze(input) {
     }
   }
 
-  const { url, res, html, size, ttfb, hops } = page;
+  const { url, res, html, size, cut, ttfb, hops } = page;
   const h = (n) => res.headers.get(n) || "";
   const origin = url.origin;
   const head = (/<head\b[\s\S]*?<\/head>/i.exec(html) || [html.slice(0, 20000)])[0];
@@ -248,7 +265,11 @@ export async function analyze(input) {
       : ttfb <= 1800
         ? c("Server response", WARN, `Your server took ${secs(ttfb)} to answer. Better hosting or page caching would make it faster.`)
         : c("Server response", FAIL, `Your server took ${secs(ttfb)} to answer. Visitors may leave before the page shows. Look at faster hosting and caching.`),
-    size <= 200 * 1024
+    cut
+      ? c("Page weight", FAIL, size >= MAX_HTML_BYTES
+          ? `The homepage HTML is over ${kb(MAX_HTML_BYTES)}, which is very heavy. We checked the first ${kb(MAX_HTML_BYTES)}. Page builders often add a lot of extra code here.`
+          : `The homepage took too long to download, so we checked the first ${kb(size)}. Slow, heavy pages lose visitors.`)
+      : size <= 200 * 1024
       ? c("Page weight", PASS, `The homepage HTML is ${kb(size)}, which is light.`)
       : size <= 600 * 1024
         ? c("Page weight", WARN, `The homepage HTML is ${kb(size)}. Removing unused code and inline data would make it load faster.`)
