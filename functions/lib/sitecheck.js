@@ -233,6 +233,12 @@ function listJoin(items) {
 }
 
 // robots.txt: does the "User-agent: *" (or Googlebot) group say "Disallow: /"?
+function isSelf(host, selfHost) {
+  const a = host.replace(/^www\./, "");
+  const b = (selfHost || "").toLowerCase().replace(/^www\./, "");
+  return Boolean(b) && a === b;
+}
+
 function robotsBlocksAll(text) {
   let applies = false;
   let inAgents = false;
@@ -254,7 +260,9 @@ function robotsBlocksAll(text) {
   return false;
 }
 
-export async function analyze(input) {
+// `selfHost`: the hostname this checker runs on. Cloudflare sends a site's requests to its own domain
+// straight to the site, skipping the http-to-https redirect visitors get, so that one test is skipped there.
+export async function analyze(input, selfHost = "") {
   const typed = typeof input === "string" ? input.trim() : "";
   let start = normalizeUrl(typed);
   let page;
@@ -279,7 +287,7 @@ export async function analyze(input) {
 
   const [robots, plainHttp, favicon] = await Promise.all([
     probe(`${origin}/robots.txt`),
-    isHttps ? probe(`http://${url.host}/`) : Promise.resolve(null),
+    isHttps && !isSelf(url.hostname, selfHost) ? probe(`http://${url.host}/`) : Promise.resolve(null),
     hasIconTag ? Promise.resolve(null) : probe(`${origin}/favicon.ico`),
   ]);
 

@@ -36,7 +36,7 @@ export async function onRequest({ request, env }) {
   }
 
   try {
-    return json({ status: "ok", report: await analyze(body.url) });
+    return json({ status: "ok", report: await analyze(body.url, new URL(request.url).hostname) });
   } catch (e) {
     const code = e instanceof CheckError ? e.code : "unreachable";
     const status = code === "invalid-url" ? 400 : 422;
