@@ -695,3 +695,14 @@ footer{position:relative}
 @media(prefers-reduced-motion:reduce){.cr-grp summary .cr-chev{transition:none}}
 /* Recent Work: concept badge on regular cards */
 .wk-grid .wk-badge{display:inline-block}
+/* Phones: shorter page. One-line top bar, and Services, Recent Work and Pricing cards swipe sideways (desktop unchanged) */
+@media(max-width:620px){
+.tb{padding:8px 16px;gap:6px 18px;flex-wrap:nowrap;justify-content:space-between}
+.tb .ph i,.tb .ph a:last-of-type,.tb>a[href^="mailto:"]{display:none}
+.tb .fu{font-size:0;gap:14px}
+.tb .fu a{font-size:13.5px}
+.svc-grid,.pr-grid,.wk-grid{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;gap:14px;margin-inline:-20px;padding:6px 20px 18px;scroll-padding-inline:20px;scrollbar-width:none}
+.svc-grid::-webkit-scrollbar,.pr-grid::-webkit-scrollbar,.wk-grid::-webkit-scrollbar{display:none}
+.svc-grid>*,.pr-grid>*,.wk-grid>*{flex:0 0 86%;min-width:0;scroll-snap-align:start}
+.pr-grid{padding-top:24px}
+}
