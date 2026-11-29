@@ -55,7 +55,7 @@ RECENT WORK (shown on the website)
 CONTACT
 - Email: info@exodiadigitals.com
 - Phone: 0991-971-1850 and (02) 8645-9012
-- Facebook: facebook.com/ExodiaDigital99 · Instagram: @exodia_digitals · TikTok: @exodia_digital
+- Facebook: facebook.com/Exodiadigitals · Instagram: @exodia_digitals · TikTok: @exodia_digital
 `.trim();
 
 export const SYSTEM_PROMPT = `

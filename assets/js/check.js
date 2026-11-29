@@ -167,7 +167,7 @@
     plan.appendChild(icon("arrow"));
     act.appendChild(plan);
     var fb = el("a", "cr-fb", "Message us on Facebook");
-    fb.href = "https://www.facebook.com/ExodiaDigital99/";
+    fb.href = "https://www.facebook.com/Exodiadigitals/";
     fb.target = "_blank";
     fb.rel = "noopener";
     act.appendChild(fb);
