@@ -204,27 +204,54 @@ function linkRel(html, rel) {
   return null;
 }
 
-// ---- Scoring -------------------------------------------------------------------------------
+
+// ---- Grading -------------------------------------------------------------------------------
+// 11 checks with weights that add up to 100. Pass = full weight, could improve = half, needs fixing = 0.
 
 const PASS = "pass";
 const WARN = "warn";
 const FAIL = "fail";
+const OK = "No action is needed.";
 
-function c(label, status, detail) {
-  return { label, status, detail };
-}
-
-function score(checks) {
-  const pts = checks.reduce((s, x) => s + (x.status === PASS ? 1 : x.status === WARN ? 0.5 : 0), 0);
-  return Math.round((100 * pts) / checks.length);
-}
+const WEIGHTS = { https: 15, mobile: 12, contact: 12, speed: 12, title: 8, desc: 8, h1: 8, index: 8, share: 7, alt: 6, icon: 4 };
 
 function kb(n) {
-  return n >= 1024 * 1024 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`;
+  return n >= 1024 * 1024 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 }
 
 function secs(ms) {
-  return ms < 100 ? "under 0.1 s" : `${(ms / 1000).toFixed(1)} s`;
+  return ms < 100 ? "under 0.1 seconds" : `${(ms / 1000).toFixed(1)} seconds`;
+}
+
+function quote(s, max = 90) {
+  const t = s.replace(/\s+/g, " ").trim();
+  return `"${t.length > max ? t.slice(0, max - 1) + "…" : t}"`;
+}
+
+function listJoin(items) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+// robots.txt: does the "User-agent: *" (or Googlebot) group say "Disallow: /"?
+function robotsBlocksAll(text) {
+  let applies = false;
+  let inAgents = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/#.*/, "").trim();
+    const m = /^([a-z-]+)\s*:\s*(.*)$/i.exec(line);
+    if (!m) continue;
+    const key = m[1].toLowerCase();
+    const val = m[2].trim();
+    if (key === "user-agent") {
+      if (!inAgents) applies = false;
+      inAgents = true;
+      if (val === "*" || /googlebot/i.test(val)) applies = true;
+    } else {
+      inAgents = false;
+      if (applies && key === "disallow" && val === "/") return true;
+    }
+  }
+  return false;
 }
 
 export async function analyze(input) {
@@ -243,164 +270,159 @@ export async function analyze(input) {
     }
   }
 
-  const { url, res, html, size, cut, ttfb, hops } = page;
+  const { url, res, html, size, cut, total } = page;
   const h = (n) => res.headers.get(n) || "";
   const origin = url.origin;
   const head = (/<head\b[\s\S]*?<\/head>/i.exec(html) || [html.slice(0, 20000)])[0];
   const isHttps = url.protocol === "https:";
+  const hasIconTag = linkRel(html, "icon") || linkRel(html, "shortcut");
 
-  const [robots, sitemapDefault, plainHttp] = await Promise.all([
+  const [robots, plainHttp, favicon] = await Promise.all([
     probe(`${origin}/robots.txt`),
-    probe(`${origin}/sitemap.xml`),
     isHttps ? probe(`http://${url.host}/`) : Promise.resolve(null),
+    hasIconTag ? Promise.resolve(null) : probe(`${origin}/favicon.ico`),
   ]);
 
-  // Speed
-  const blocking = tags(head, "script").filter((a) => attr(a, "src") && !has(a, "defer") && !has(a, "async") && !/module/i.test(attr(a, "type") || "")).length;
-  const imgs = tags(html, "img");
-  const lazy = imgs.filter((a) => /lazy/i.test(attr(a, "loading") || "")).length;
-  const speed = [
-    ttfb <= 800
-      ? c("Server response", PASS, `Your server answered in ${secs(ttfb)}. That is quick.`)
-      : ttfb <= 1800
-        ? c("Server response", WARN, `Your server took ${secs(ttfb)} to answer. Better hosting or page caching would make it faster.`)
-        : c("Server response", FAIL, `Your server took ${secs(ttfb)} to answer. Visitors may leave before the page shows. Look at faster hosting and caching.`),
-    cut
-      ? c("Page weight", FAIL, size >= MAX_HTML_BYTES
-          ? `The homepage HTML is over ${kb(MAX_HTML_BYTES)}, which is very heavy. We checked the first ${kb(MAX_HTML_BYTES)}. Page builders often add a lot of extra code here.`
-          : `The homepage took too long to download, so we checked the first ${kb(size)}. Slow, heavy pages lose visitors.`)
-      : size <= 200 * 1024
-      ? c("Page weight", PASS, `The homepage HTML is ${kb(size)}, which is light.`)
-      : size <= 600 * 1024
-        ? c("Page weight", WARN, `The homepage HTML is ${kb(size)}. Removing unused code and inline data would make it load faster.`)
-        : c("Page weight", FAIL, `The homepage HTML is ${kb(size)}, which is heavy. Page builders often add a lot of extra code here.`),
-    blocking <= 2
-      ? c("Blocking scripts", PASS, blocking ? `Only ${blocking} script${blocking > 1 ? "s" : ""} hold up the first paint.` : "No scripts hold up the first paint.")
-      : blocking <= 6
-        ? c("Blocking scripts", WARN, `${blocking} scripts in the page head load before anything shows. Mark them defer or async.`)
-        : c("Blocking scripts", FAIL, `${blocking} scripts in the page head load before anything shows, which slows the first view a lot.`),
-    imgs.length <= 4 || lazy > 0
-      ? c("Image loading", PASS, imgs.length ? `${imgs.length} images found${lazy ? `, ${lazy} load only when needed` : ""}.` : "No large image lists on the homepage.")
-      : c("Image loading", WARN, `${imgs.length} images load all at once. Lazy loading the ones further down would speed things up.`),
-    hops.length <= 1
-      ? c("Redirects", PASS, hops.length ? "One redirect before the page, which is normal." : "No redirects before the page.")
-      : c("Redirects", WARN, `${hops.length} redirects happen before the page loads. Each one adds waiting time.`),
-  ];
+  const checks = [];
+  const add = (id, label, status, tip, found) => checks.push({ id, label, status, tip, found, weight: WEIGHTS[id] });
 
-  // Mobile fit
+  // 1. Secure connection
+  if (!isHttps) {
+    add("https", "Secure connection (HTTPS)", FAIL, "Browsers mark the site as Not Secure. Add an SSL certificate.", "Your website does not use HTTPS.");
+  } else if (plainHttp && !(plainHttp.status >= 300 && plainHttp.status < 400 && /^https:/i.test(plainHttp.location))) {
+    add("https", "Secure connection (HTTPS)", WARN, "Make plain http:// visits move to the secure version.", "HTTPS works, but http:// does not redirect to it.");
+  } else {
+    add("https", "Secure connection (HTTPS)", PASS, "Visitors see the padlock.", "Your website uses HTTPS.");
+  }
+
+  // 2. Mobile-friendly
   const vp = (meta(html, "viewport") || "").toLowerCase();
-  const mobile = [
-    /width\s*=\s*device-width|initial-scale\s*=\s*1(\.0)?(?![\d.])/.test(vp)
-      ? c("Fits phone screens", PASS, "The page tells phones to use their own screen width.")
-      : c("Fits phone screens", FAIL, "There is no mobile viewport tag, so phones show a tiny zoomed-out desktop page."),
-    /user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?(?![\d.])/.test(vp)
-      ? c("Pinch to zoom", WARN, "Zooming is turned off. Some visitors need to zoom to read, so allow it.")
-      : c("Pinch to zoom", PASS, "Visitors can zoom in to read."),
-    linkRel(html, "apple-touch-icon")
-      ? c("Home screen icon", PASS, "There is an icon for when someone saves the site to their phone.")
-      : c("Home screen icon", WARN, "No home screen icon. Saving the site to a phone shows a blank or blurry icon."),
-    /<[^>]+style\s*=\s*"[^"]*\b(min-)?width\s*:\s*(1[0-9]{3}|[7-9][0-9]{2})px/i.test(html)
-      ? c("Flexible layout", WARN, "Some parts have a fixed desktop width and may run off the side on phones.")
-      : c("Flexible layout", PASS, "No fixed desktop-width blocks found."),
-  ];
+  if (!/width\s*=\s*device-width|initial-scale\s*=\s*1(\.0)?(?![\d.])/.test(vp)) {
+    add("mobile", "Mobile-friendly", FAIL, "Phones show a tiny, zoomed-out page. Set the site up for phone screens.", "The page is not set up for phone screens.");
+  } else if (/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?(?![\d.])/.test(vp)) {
+    add("mobile", "Mobile-friendly", WARN, "Let visitors pinch to zoom so everyone can read it.", "Set up for phones, but zooming is turned off.");
+  } else {
+    add("mobile", "Mobile-friendly", PASS, "Most of your visitors use phones.", "The page is set up for phone screens.");
+  }
 
-  // Contact buttons
+  // 3. Easy to contact
   const hrefs = tags(html, "a").map((a) => (attr(a, "href") || "").toLowerCase());
+  const ways = [];
   const tel = hrefs.some((x) => x.startsWith("tel:"));
-  const mail = hrefs.some((x) => x.startsWith("mailto:"));
-  const chat = hrefs.some((x) => /wa\.me|whatsapp\.com|m\.me\/|messenger\.com|viber:|t\.me\/|line\.me/.test(x));
-  const form = /<form\b[\s\S]*?(type\s*=\s*["']?email|<textarea)/i.test(html);
-  const contact = [
-    tel ? c("Tap to call", PASS, "Phone visitors can call you with one tap.") : c("Tap to call", FAIL, "No tap-to-call link. On phones, people have to copy your number by hand."),
-    mail || form
-      ? c("Email or form", PASS, form ? "There is a contact form on the homepage." : "There is a tap-to-email link.")
-      : c("Email or form", WARN, "No email link or contact form on the homepage. Make it easy to send a message."),
-    chat ? c("Chat apps", PASS, "Visitors can message you on a chat app.") : c("Chat apps", WARN, "No WhatsApp, Messenger or Viber link. Many customers prefer to chat."),
-    form ? c("Contact form", PASS, "Visitors can send an inquiry without leaving the page.") : c("Contact form", WARN, "No contact form on the homepage. A short form catches visitors who will not call."),
-  ];
+  if (tel) ways.push("call button");
+  if (hrefs.some((x) => x.startsWith("mailto:"))) ways.push("email link");
+  if (/<form\b[\s\S]*?(type\s*=\s*["']?email|<textarea)/i.test(html)) ways.push("contact form");
+  if (hrefs.some((x) => /wa\.me|whatsapp\.com|m\.me\/|messenger\.com|viber:|t\.me\/|line\.me/.test(x))) ways.push("chat link");
+  if ((tel && ways.length >= 2) || ways.length >= 3) {
+    add("contact", "Easy to contact", PASS, "Customers can reach you in one tap.", `Found: ${listJoin(ways)}.`);
+  } else if (ways.length) {
+    add("contact", "Easy to contact", WARN, "Add more ways to reach you, like a tap-to-call button and Messenger.", `Found only: ${listJoin(ways)}.`);
+  } else {
+    add("contact", "Easy to contact", FAIL, "Add a call button, email link or contact form so visitors can reach you.", "No call button, email link, contact form or chat link found.");
+  }
 
-  // Google basics
+  // 4. Page speed (download time of the homepage HTML from our server, plus its size)
+  const heavy = size > 3 * 1024 * 1024 || (cut && size >= MAX_HTML_BYTES);
+  const speedFound = cut && size < MAX_HTML_BYTES
+    ? `The page took more than ${secs(total)} to load.`
+    : `The page loaded in ${secs(total)} (${cut ? "over " : ""}${kb(size)}).`;
+  if ((cut && size < MAX_HTML_BYTES) || total > 3500) {
+    add("speed", "Page speed", FAIL, "Slow pages lose visitors. Faster hosting, caching and lighter pages help.", speedFound);
+  } else if (total > 1500 || heavy) {
+    add("speed", "Page speed", WARN, heavy ? "The page is very heavy. Page builders often add a lot of extra code." : "It could be faster. Caching and lighter pages help.", speedFound);
+  } else {
+    add("speed", "Page speed", PASS, "This is a good speed.", speedFound);
+  }
+
+  // 5. Page title
   const title = textOf(head, "title") || "";
-  const desc = meta(html, "description");
-  const h1s = (html.match(/<h1\b/gi) || []).length;
-  const robotsMeta = (meta(html, "robots") || "") + " " + h("X-Robots-Tag");
-  const sitemapInRobots = robots && robots.status === 200 && /^\s*sitemap\s*:/im.test(robots.text);
-  const sitemapOk = sitemapInRobots || (sitemapDefault && sitemapDefault.status === 200 && /xml/i.test(sitemapDefault.type + sitemapDefault.text.slice(0, 200)));
-  const alts = imgs.length ? imgs.filter((a) => attr(a, "alt") !== null).length / imgs.length : 1;
-  const google = [
-    /noindex/i.test(robotsMeta)
-      ? c("Can appear on Google", FAIL, "The page asks Google not to list it (noindex). It will not show in search results.")
-      : c("Can appear on Google", PASS, "Nothing blocks Google from listing the page."),
-    title.length >= 10 && title.length <= 65
-      ? c("Page title", PASS, `Title: "${title.slice(0, 80)}".`)
-      : title
-        ? c("Page title", WARN, `The title is ${title.length} characters. Aim for 10 to 65 with your business name and what you do.`)
-        : c("Page title", FAIL, "The page has no title. Google shows this as the blue link in results."),
-    desc && desc.length >= 50 && desc.length <= 170
-      ? c("Search description", PASS, "There is a good-length description for search results.")
-      : desc
-        ? c("Search description", WARN, `The description is ${desc.length} characters. Aim for 50 to 160.`)
-        : c("Search description", FAIL, "No meta description, so Google picks random text from the page for search results."),
-    h1s === 1
-      ? c("Main heading", PASS, "The page has one main heading (H1).")
-      : h1s === 0
-        ? c("Main heading", FAIL, "No main heading (H1). Google uses it to understand what the page is about.")
-        : c("Main heading", WARN, `${h1s} main headings (H1). Use one that says what you do.`),
-    sitemapOk ? c("Sitemap", PASS, "Google can find a sitemap of your pages.") : c("Sitemap", WARN, "No sitemap found. A sitemap helps Google find all your pages."),
-    alts >= 0.9
-      ? c("Image descriptions", PASS, imgs.length ? "Images have alt text for Google and screen readers." : "No images to describe.")
-      : c("Image descriptions", alts >= 0.6 ? WARN : FAIL, `${Math.round((1 - alts) * 100)}% of images have no alt text.`),
-    /application\/ld\+json/i.test(html)
-      ? c("Business details for Google", PASS, "The page includes structured business data.")
-      : c("Business details for Google", WARN, "No structured data. Adding it helps Google show your hours, location and reviews."),
-  ];
+  if (!title) {
+    add("title", "Page title for Google", FAIL, "Google shows the title as the blue link in search results.", "There is no page title.");
+  } else if (title.length < 10 || title.length > 65) {
+    add("title", "Page title for Google", WARN, "Keep it 10 to 65 characters, with your business name and what you do.", `Title (${title.length} characters): ${quote(title)}`);
+  } else {
+    add("title", "Page title for Google", PASS, "The title is clear.", `Title: ${quote(title)}`);
+  }
 
-  // Security
-  const mixed = isHttps && /<(script|img|iframe|link|source|video|audio)\b[^>]*\s(src|href)\s*=\s*["']?http:\/\//i.test(html);
-  const leak = /\d/.test(h("Server")) || h("X-Powered-By");
-  const security = [
-    isHttps ? c("Secure connection", PASS, "The site uses HTTPS (the padlock).") : c("Secure connection", FAIL, "The site is not on HTTPS. Browsers mark it as Not Secure."),
-    !isHttps
-      ? c("Forces HTTPS", FAIL, "Visitors are not moved to a secure connection.")
-      : plainHttp && plainHttp.status >= 300 && plainHttp.status < 400 && /^https:/i.test(plainHttp.location)
-        ? c("Forces HTTPS", PASS, "Plain http:// visits are moved to HTTPS.")
-        : plainHttp
-          ? c("Forces HTTPS", WARN, "The http:// version of your site does not move visitors to HTTPS.")
-          : c("Forces HTTPS", PASS, "Plain http:// is not served."),
-    h("Strict-Transport-Security") ? c("HTTPS lock-in (HSTS)", PASS, "Browsers are told to always use HTTPS.") : c("HTTPS lock-in (HSTS)", WARN, "No HSTS header. Browsers are not told to always use HTTPS."),
-    h("Content-Security-Policy") || h("X-Frame-Options")
-      ? c("Protection headers", PASS, "The site sends headers that block common attacks like being framed by other sites.")
-      : c("Protection headers", WARN, "No Content-Security-Policy or X-Frame-Options header. These block common attacks."),
-    mixed ? c("Mixed content", FAIL, "Some images or scripts load over insecure http://, which can break the padlock.") : c("Mixed content", PASS, "Everything loads over a secure connection."),
-    leak ? c("Software versions hidden", WARN, "The server reveals its software or version. Hiding it gives attackers less to go on.") : c("Software versions hidden", PASS, "The server does not reveal software versions."),
-  ];
+  // 6. Description
+  const desc = (meta(html, "description") || "").trim();
+  if (!desc) {
+    add("desc", "Description for Google", FAIL, "Write one or two sentences about your business. Google often uses them under your link.", "There is no description.");
+  } else if (desc.length < 50 || desc.length > 170) {
+    add("desc", "Description for Google", WARN, "Aim for 50 to 160 characters.", `The description is ${desc.length} characters.`);
+  } else {
+    add("desc", "Description for Google", PASS, OK, "The page has a good description.");
+  }
 
-  // Sharing
+  // 7. Main heading
+  const h1s = [];
+  const h1re = /<h1\b[^>]*>([\s\S]*?)<\/h1>/gi;
+  let hm;
+  while ((hm = h1re.exec(html))) h1s.push(decode(hm[1].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim());
+  const h1Count = (html.match(/<h1\b/gi) || []).length;
+  if (!h1Count) {
+    add("h1", "Main heading", FAIL, "Add one clear main heading that says what your business does.", "There is no main heading.");
+  } else if (h1Count > 1) {
+    add("h1", "Main heading", WARN, "Use one main heading that says what you do.", `There are ${h1Count} main headings.`);
+  } else {
+    add("h1", "Main heading", PASS, OK, h1s[0] ? `Heading: ${quote(h1s[0])}` : "The page has one main heading.");
+  }
+
+  // 8. Allowed on Google
+  const robotsMeta = `${meta(html, "robots") || ""} ${meta(html, "googlebot") || ""} ${h("X-Robots-Tag")}`;
+  if (/noindex/i.test(robotsMeta)) {
+    add("index", "Allowed on Google", FAIL, "Remove the noindex setting so the page can show in search results.", "The page asks Google not to list it.");
+  } else if (robots && robots.status === 200 && robotsBlocksAll(robots.text)) {
+    add("index", "Allowed on Google", FAIL, "Your robots.txt file blocks search engines from the whole site.", "robots.txt blocks Google from your website.");
+  } else {
+    add("index", "Allowed on Google", PASS, OK, "Google is allowed to list this page.");
+  }
+
+  // 9. Preview when shared
+  const ogTitle = meta(html, "og:title");
   const ogImage = meta(html, "og:image");
-  const sharing = [
-    meta(html, "og:title") ? c("Share title", PASS, "Links shared on Facebook or Messenger show a proper title.") : c("Share title", WARN, "No og:title. Shared links may show a messy title."),
-    meta(html, "og:description") ? c("Share description", PASS, "Shared links show a short description.") : c("Share description", WARN, "No og:description, so shared links have no summary."),
-    ogImage ? c("Share image", PASS, "Shared links show a preview image.") : c("Share image", FAIL, "No og:image. Links shared on Facebook, Messenger or Viber show no picture."),
-    meta(html, "twitter:card") ? c("X / Twitter card", PASS, "Links shared on X show a preview card.") : c("X / Twitter card", WARN, "No twitter:card tag for previews on X."),
-    linkRel(html, "icon") || linkRel(html, "shortcut")
-      ? c("Browser tab icon", PASS, "The site has a favicon for browser tabs and bookmarks.")
-      : c("Browser tab icon", WARN, "No favicon declared. Browser tabs show a blank icon."),
-  ];
+  if (ogTitle && ogImage) {
+    add("share", "Preview when shared", PASS, OK, "Shared links show a title and picture.");
+  } else if (ogTitle || ogImage) {
+    add("share", "Preview when shared", WARN, "Add a share title and picture so links look good on Facebook and Messenger.", ogTitle ? "Shared links show a title but no picture." : "Shared links show a picture but no title.");
+  } else {
+    add("share", "Preview when shared", FAIL, "Add a share title and picture so links look good on Facebook and Messenger.", "Shared links show no title or picture.");
+  }
 
-  const categories = [
-    { id: "speed", name: "Speed", checks: speed },
-    { id: "mobile", name: "Mobile fit", checks: mobile },
-    { id: "contact", name: "Contact buttons", checks: contact },
-    { id: "google", name: "Google basics", checks: google },
-    { id: "security", name: "Security", checks: security },
-    { id: "sharing", name: "Sharing", checks: sharing },
-  ].map((cat) => ({ ...cat, score: score(cat.checks) }));
+  // 10. Image descriptions
+  const imgs = tags(html, "img");
+  const described = imgs.filter((a) => attr(a, "alt") !== null).length;
+  const ratio = imgs.length ? described / imgs.length : 1;
+  const altFound = !imgs.length
+    ? "There are no images to describe."
+    : described === imgs.length
+      ? `All ${imgs.length} image${imgs.length > 1 ? "s have" : " has"} a description.`
+      : `${described} of ${imgs.length} images have a description.`;
+  if (ratio >= 0.9) {
+    add("alt", "Image descriptions", PASS, "This helps Google Images and screen readers.", altFound);
+  } else {
+    add("alt", "Image descriptions", ratio >= 0.6 ? WARN : FAIL, "Describe your images so Google and screen readers understand them.", altFound);
+  }
+
+  // 11. Browser tab icon
+  if (hasIconTag || (favicon && favicon.status === 200 && /image|icon/i.test(favicon.type))) {
+    add("icon", "Icon in the browser tab", PASS, OK, "Your website has a tab icon.");
+  } else {
+    add("icon", "Icon in the browser tab", WARN, "Add a small icon so your site is easy to spot in tabs and bookmarks.", "No tab icon found.");
+  }
+
+  const score = Math.round(checks.reduce((s, x) => s + (x.status === PASS ? x.weight : x.status === WARN ? x.weight / 2 : 0), 0));
+  const counts = { fail: 0, warn: 0, pass: 0 };
+  checks.forEach((x) => counts[x.status]++);
+  const band = score >= 90 ? "good" : score >= 60 ? "fair" : "poor";
 
   return {
     url: url.href,
     host: url.hostname,
-    score: Math.round(categories.reduce((s, x) => s + x.score, 0) / categories.length),
-    categories,
+    score,
+    band,
+    counts,
+    checks,
     checkedAt: new Date().toISOString(),
   };
 }
