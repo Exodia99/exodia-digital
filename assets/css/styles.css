@@ -617,3 +617,23 @@ footer{position:relative}
 @media(max-width:900px){.chk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.chk-sec{padding:72px 0 104px}.chk-form{flex-direction:column;align-items:stretch;padding:8px}.chk-go{justify-content:center}.chk-chips li{padding:7px 12px;font-size:13px}.chk-grid{grid-template-columns:1fr}.chk-top{flex-direction:column;text-align:center;padding:22px 18px}.chk-again{margin:10px 0 0}}
 @media(prefers-reduced-motion:reduce){.chk-out{animation:none}.chk-go,.chk-go svg,.chk-chips li{transition:none}}
+/* Free website check: header like Pricing, with thinking owl */
+.chk-sec{text-align:left}
+.chk-sec::before{left:78%;top:30%;width:620px;height:520px}
+.chk-wrap{max-width:1100px}
+.chk-head{display:flex;align-items:center;justify-content:space-between;gap:40px}
+.chk-intro{flex:1;min-width:0;max-width:760px}
+.chk-kicker{font:800 15px Sora,sans-serif;letter-spacing:.02em;color:var(--ink);background:var(--cy);border-radius:8px;padding:7px 16px;transform:rotate(-3deg);margin-bottom:14px}
+.chk-sec h2{margin:0;font-size:clamp(32px,4.2vw,50px);line-height:1.12;letter-spacing:0}
+.chk-sec .hl{color:var(--cy);position:relative;display:inline-block}
+.chk-sec .hl::after{content:"";position:absolute;left:-2%;right:-4%;bottom:-.14em;height:.14em;background:var(--cy);border-radius:50%/100% 100% 0 0;transform:rotate(-1.5deg)}
+.chk-sub{margin:20px 0 0;max-width:58ch;font-size:18px;color:#e3e9f7}
+.chk-form{margin:32px 0 0;max-width:none}
+.chk-chips{justify-content:flex-start}
+@media(min-width:901px){.chk-chips{display:grid;grid-template-columns:repeat(3,max-content)}}
+.chk-mascot{flex:none;width:min(320px,30%);position:relative;display:grid;place-items:center;margin-right:1%}
+.chk-glow{position:absolute;left:50%;top:54%;width:84%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(245,184,0,.42) 0,rgba(245,184,0,.16) 50%,transparent 70%)}
+.chk-owl{position:relative;display:block;width:100%;height:auto;filter:drop-shadow(0 16px 22px rgba(0,0,0,.35));transform-origin:40% 90%;animation:indPoint 4.5s ease-in-out infinite}
+@media(max-width:900px){.chk-head{flex-direction:column;align-items:stretch;gap:0}.chk-mascot{order:-1;width:190px;align-self:center;margin:0 0 10px}.chk-sec::before{left:50%;top:14%}}
+@media(max-width:620px){.chk-mascot{width:160px}.chk-sub{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.chk-owl{animation:none}}
