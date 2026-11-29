@@ -47,11 +47,10 @@ FAQ
 - How do I get a price? Send a request; EXODIA DIGITAL replies with a scope, timeline and fixed price for approval.
 
 RECENT WORK (shown on the website)
-- Valera Insurance Group: independent insurance agency site with quote shortcuts, services, client reviews and support.
-- Verdant Shield Insurance: cannabis insurance site with coverage shortcuts, industries served and online billing.
-- Tidemark Risk Partners: commercial insurance site for construction, real estate, transportation and hospitality.
-- Ashbury Insurance Group: insurance group site with a 100-year story, specialty programs and a simple 3-step quote flow.
+- DolfoWorks: motorcycle and auto detailing site in Antipolo, Rizal, with services, upgrades and a booking form.
 - Eco-Control Pest Control Services: pest management site for homes, businesses and industrial facilities.
+- Palmshore Insurance Group: concept website for a Tampa Bay insurance agency (fictional business), with coverage pages and a quote form.
+- Aspenridge Health Advisors: concept website for a health insurance advisor (fictional business), with plan matching and a quote form.
 
 CONTACT
 - Email: info@exodiadigitals.com
