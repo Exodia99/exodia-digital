@@ -1,0 +1,2 @@
+:root{--primary:#d62828;--primary-d:#141619;--accent:#f6c445;--accent-l:#f6c445;--accent-d:#b99334;--on-primary:#ffffff;--on-accent:#211a03;--bg:#ffffff;--bg2:#f4f4f5;--surface:#ffffff;--ink:#16181c;--muted:#5b5f68;--line:#e4e4e7;--tint:#fbe9e9;--head:"Oswald";--body:"Roboto";--hw:600;--br:3px;--cr:6px;--ar:8px;--ir:4px;--mr:4px;--ft-bg:#0b0c0e;--htt:uppercase;--hls:.01em;--em-style:normal;--btt:uppercase;--bls:.08em}
+h1{font-size:clamp(46px,6.6vw,86px)}

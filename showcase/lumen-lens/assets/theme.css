@@ -1,0 +1,2 @@
+:root{--primary:#ff5a36;--primary-d:#0c0c0c;--accent:#ff5a36;--accent-l:#ff7d5f;--accent-d:#bf4429;--on-primary:#ffffff;--on-accent:#ffffff;--bg:#0c0c0c;--bg2:#121212;--surface:#161616;--ink:#f2f0ec;--muted:#a09d97;--line:#2a2a2a;--tint:#26150f;--head:"Syne";--body:"Inter";--hw:700;--br:99px;--cr:6px;--ar:8px;--ir:50%;--mr:50%;--ft-bg:#050505;--hls:-.03em;--em:#ff5a36;--em-style:normal}
+h1{font-size:clamp(50px,8vw,112px);line-height:.95}

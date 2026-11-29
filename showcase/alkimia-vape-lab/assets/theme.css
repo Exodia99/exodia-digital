@@ -1,0 +1,2 @@
+:root{--primary:#9b5cff;--primary-d:#0b0912;--accent:#2de2e6;--accent-l:#2de2e6;--accent-d:#22aaad;--on-primary:#ffffff;--on-accent:#04191a;--bg:#0f0c18;--bg2:#141020;--surface:#1a1529;--ink:#f1edff;--muted:#a49cc0;--line:#2b2440;--tint:#251c3d;--head:"Space Grotesk";--body:"Inter";--hw:700;--br:10px;--cr:16px;--ar:22px;--ir:12px;--mr:12px;--ft-bg:#07060c;--em:#2de2e6;--em-style:normal}
+.hero h1 em,.ph h1 em{background:linear-gradient(90deg,#9b5cff,#2de2e6);-webkit-background-clip:text;background-clip:text;color:transparent}.prod{background:#1a1529}

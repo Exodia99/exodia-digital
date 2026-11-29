@@ -1,0 +1,2 @@
+:root{--primary:#1f7a8c;--primary-d:#0f3d47;--accent:#e9c46a;--accent-l:#e9c46a;--accent-d:#af9350;--on-primary:#ffffff;--on-accent:#2c2307;--bg:#fdfbf6;--bg2:#f3f5f1;--surface:#ffffff;--ink:#1d2b2f;--muted:#5f6f73;--line:#ebe5d8;--tint:#e7eeeb;--head:"Cormorant Garamond";--body:"Jost";--hw:600;--br:2px;--cr:4px;--ar:6px;--ir:4px;--mr:4px;--ft-bg:#0a282e;--btt:uppercase;--bls:.12em}
+h1{font-size:clamp(46px,6.4vw,84px)}

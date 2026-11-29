@@ -1,0 +1,2 @@
+:root{--primary:#1c1a1a;--primary-d:#1c1a1a;--accent:#e8c4c0;--accent-l:#f1d6d3;--accent-d:#ae9390;--on-primary:#ffffff;--on-accent:#3a1f1c;--bg:#fffdfb;--bg2:#f8f1ee;--surface:#ffffff;--ink:#1c1a1a;--muted:#6d6562;--line:#ece4e0;--tint:#f6e9e7;--head:"Cormorant Garamond";--body:"Montserrat";--hw:600;--br:0;--cr:0;--ar:0;--ir:0;--mr:0;--ft-bg:#141212;--hls:0;--em:#b47a73;--btt:uppercase;--bls:.16em}
+.btn{font-size:12.5px;padding:17px 30px}h1{font-size:clamp(46px,6.4vw,86px);font-weight:500}.prod .pi{aspect-ratio:3/4}.mark{border-radius:50%}

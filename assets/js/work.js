@@ -114,3 +114,31 @@
     card.addEventListener("click", function () { open(card); });
   });
 })();
+
+// Sample works: industry filter and "view all"
+(function () {
+  "use strict";
+  var box = document.getElementById("samples");
+  if (!box) return;
+  var cards = Array.prototype.slice.call(box.querySelectorAll(".wk-s"));
+  var btns = Array.prototype.slice.call(box.querySelectorAll(".wk-filter button"));
+  var moreRow = box.querySelector(".wk-more-row");
+  var expanded = false, current = "all";
+  function render() {
+    cards.forEach(function (c) {
+      var show = current === "all" ? (expanded || !c.hasAttribute("data-more")) : c.getAttribute("data-cat") === current;
+      c.hidden = !show;
+    });
+    if (moreRow) moreRow.hidden = expanded || current !== "all";
+  }
+  btns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      current = b.getAttribute("data-f");
+      btns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      render();
+    });
+  });
+  var more = box.querySelector(".wk-more");
+  if (more) more.addEventListener("click", function () { expanded = true; render(); });
+  render();
+})();

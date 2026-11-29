@@ -1,0 +1,2 @@
+:root{--primary:#ff4d1c;--primary-d:#0e0e10;--accent:#ff4d1c;--accent-l:#ff7a4d;--accent-d:#bf3a15;--on-primary:#ffffff;--on-accent:#ffffff;--bg:#111114;--bg2:#17171b;--surface:#1c1c21;--ink:#f2f2f4;--muted:#a3a3ad;--line:#2c2c33;--tint:#2a1a14;--head:"Bebas Neue";--body:"Inter";--hw:400;--br:4px;--cr:6px;--ar:8px;--ir:6px;--mr:6px;--ft-bg:#08080a;--hls:.02em;--em-style:normal;--btt:uppercase;--bls:.06em}
+h1{font-size:clamp(52px,8vw,104px);line-height:.95}h2{font-size:clamp(40px,5vw,64px)}h3{font-size:28px}.stat b{font-size:56px}
