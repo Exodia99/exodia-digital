@@ -711,11 +711,7 @@ footer{position:relative}
 }
 
 /* Free consultation: Calendly inline embed */
-#book{background:var(--tan);overflow:hidden;padding:96px 0 120px;position:relative}
-#book .wrap{position:relative;z-index:2}
-.bk-head{max-width:780px;margin:0 auto 34px;text-align:center}
-.bk-head .sub{margin:16px auto 0;max-width:640px}
-.bk-points{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 12px;list-style:none;margin:24px 0 0;padding:0}
+.bk-points{display:flex;flex-wrap:wrap;gap:10px 12px;list-style:none;margin:0 0 22px;padding:0}
 .bk-points li{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:1px solid #eadcb8;border-radius:999px;background:#fff;font:600 14.5px Sora,sans-serif;color:var(--ink);box-shadow:0 6px 16px rgba(14,26,51,.06)}
 .bk-points li:first-child{background:var(--ink);border-color:var(--ink);color:#fff}
 .bk-points svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--bl);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -724,12 +720,21 @@ footer{position:relative}
 .bk-cal{min-width:280px;height:700px;border-radius:16px;overflow:hidden}
 .bk-cal iframe{display:block;width:100%;height:100%;border:0}
 .bk-loading{display:grid;place-items:center;height:100%;margin:0;color:var(--mute);font-size:15px}
-.bk-alt{margin:16px 0 0;text-align:center;font-size:14.5px;color:var(--mute)}
-.bk-alt a{color:var(--ink);font-weight:600}
+.bk-alt{margin:16px 0 0;text-align:center;font-size:14.5px;color:#cbd5ee}
+.bk-alt a{color:#fff;font-weight:600}
 nav .nav-book{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600}
 nav .nav-book svg{width:17px;height:17px;fill:none;stroke:var(--bl);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ct-book p{margin:6px 0 16px;color:var(--mute);font-size:15px;line-height:1.55}
-.ct-book .btn{display:inline-flex;align-items:center;gap:8px;font-size:15px;padding:12px 18px}
-.ct-book .btn svg{width:17px;height:17px}
 @media(max-width:1179px){.bk-cal{height:1120px}}
-@media(max-width:620px){#book{padding:72px 0 100px}.bk-card{width:auto;margin-inline:-6px;padding:0;border-radius:16px}.bk-cal{height:1120px;border-radius:16px}.bk-points li{font-size:13.5px;padding:8px 13px}}
+@media(max-width:620px){.bk-card{width:auto;margin-inline:-6px;padding:0;border-radius:16px}.bk-cal{height:1120px;border-radius:16px}.bk-points li{font-size:13.5px;padding:8px 13px}}
+/* Contact: "Book a free call" / "Send a message" tabs */
+.ct-head{max-width:760px}
+.ct-tabs{display:inline-flex;gap:6px;margin:28px 0 30px;padding:6px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.06)}
+.ct-tab{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 24px;border:0;border-radius:999px;background:transparent;color:#cbd5ee;font:700 15.5px Sora,sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.ct-tab svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ct-tab:hover{color:#fff}
+.ct-tab[aria-selected=true]{background:linear-gradient(135deg,#ffd43b,var(--cy));color:var(--ink);box-shadow:0 8px 20px rgba(245,184,0,.3)}
+.ct-panel[hidden]{display:none}
+#contact .bk-points li{border-color:transparent}
+#contact .bk-points li:first-child{background:var(--cy);border-color:var(--cy);color:var(--ink)}
+#contact .bk-points li:first-child svg{stroke:var(--ink)}
+@media(max-width:620px){.ct-tabs{display:flex;width:100%}.ct-tab{flex:1 1 0;gap:6px;padding:12px 6px;font-size:13.5px;white-space:nowrap}.ct-tab svg{width:16px;height:16px}}
