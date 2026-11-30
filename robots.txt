@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /showcase/
 
-Sitemap: https://exodia-digital.pages.dev/sitemap.xml
+Sitemap: https://exodiadigitals.com/sitemap.xml
